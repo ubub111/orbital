@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="ORBITAL — интерактивная 3D-лаборатория планет, орбитальной механики и космических исследований. Демонстрационный WebGL-проект.">
+  <meta property="og:title" content="ORBITAL — Beyond the known">
+  <meta property="og:description" content="Три мира, один интерактивный космос. WebGL, процедурная графика и орбитальный симулятор.">
+  <title>ORBITAL — Beyond the known</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="scene.js" defer></script>
+</head>
+<body>
+  <canvas id="space" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="ORBITAL — на главную"><span class="brand-icon">◉</span> ORBITAL <span class="brand-suffix">/ LAB 01</span></a>
+    <nav aria-label="Навигация по сайту">
+      <a href="#mission">Миры</a>
+      <a href="#lab">Лаборатория</a>
+      <a href="#about">О проекте</a>
+    </nav>
+    <button id="pause" class="icon-btn" type="button" aria-pressed="false" aria-label="Остановить анимацию">Ⅱ</button>
+  </header>
+  <main>
+    <section id="home" class="hero">
+      <div class="hero-content">
+        <div class="eyebrow"><span class="pulse-dot"></span> 01 — INDEPENDENT SPACE EXPERIENCE</div>
+        <h1>Beyond<br><em>the known.</em></h1>
+        <p>За пределами известного. Исследуйте миры, управляйте орбитой и наблюдайте процедурный космос в движении.</p>
+        <a class="cta" href="#mission">Начать исследование <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="footnote"><span>ORBITAL EXPEDITION / 2026</span><span>SCROLL TO EXPLORE ↓</span></div>
+    </section>
+    <section id="mission" class="world-section">
+      <div class="section-content reveal">
+        <div class="eyebrow">02 — THE WORLDS</div>
+        <h2>Три мира.<br><em>Одна вселенная.</em></h2>
+        <p>Выберите планету и наблюдайте, как меняются её цвет, атмосфера и освещение. Всё рассчитывается прямо в браузере.</p>
+        <div class="worlds" role="group" aria-label="Выбор планеты">
+          <button type="button" data-world="0" aria-pressed="true"><small>01 / TERRA</small><span class="world-name">Земля</span><span class="arrow">↗</span></button>
+          <button type="button" data-world="1" aria-pressed="false"><small>02 / ARES</small><span class="world-name">Марс</span><span class="arrow">↗</span></button>
+          <button type="button" data-world="2" aria-pressed="false"><small>03 / CRONOS</small><span class="world-name">Сатурн</span><span class="arrow">↗</span></button>
+        </div>
+        <div class="micro-note">ПРОЦЕДУРНАЯ ВИЗУАЛИЗАЦИЯ · НЕ ФОТОРЕАЛИСТИЧНАЯ МОДЕЛЬ</div>
+      </div>
+    </section>
+    <section id="lab" class="lab-section">
+      <div class="panel reveal">
+        <div class="eyebrow">03 — ORBITAL LAB / EARTH</div>
+        <h2>Управляйте<br><em>орбитой.</em></h2>
+        <p>Модель круговой орбиты Земли. Измените высоту спутника и наблюдайте изменение скорости и периода обращения.</p>
+        <label for="alt">Высота <strong id="altout">400 км</strong></label>
+        <input id="alt" type="range" min="200" max="2000" step="10" value="400" aria-label="Высота орбиты в километрах">
+        <div class="range-ends" aria-hidden="true"><span>200 KM</span><span>2 000 KM</span></div>
+        <div class="metrics" aria-live="polite">
+          <div><small>ОРБИТАЛЬНАЯ СКОРОСТЬ</small><strong id="speed">7.67 км/с</strong></div>
+          <div><small>ПЕРИОД ОБРАЩЕНИЯ</small><strong id="period">92.4 мин</strong></div>
+        </div>
+        <div class="controls"><button type="button" id="reset">Сбросить ↺</button><button type="button" id="grid" aria-pressed="true">Орбита: вкл.</button></div>
+        <div class="micro-note">УПРОЩЁННАЯ НЬЮТОНОВСКАЯ МОДЕЛЬ · БЕЗ ВОЗМУЩЕНИЙ И АТМОСФЕРНОГО ТОРМОЖЕНИЯ</div>
+      </div>
+    </section>
+    <section id="about" class="about-section">
+      <div class="section-content reveal">
+        <div class="eyebrow">04 — THE CONCEPT</div>
+        <h2>Космос.<br><em>Без границ.</em></h2>
+        <p>ORBITAL — независимый творческий проект: WebGL-шейдеры, интерактивная математическая модель и адаптивный интерфейс без тяжёлых библиотек.</p>
+        <a class="cta" href="#home">Вернуться к началу <span aria-hidden="true">↑</span></a>
+      </div>
+    </section>
+  </main>
+  <footer><span>◉ ORBITAL / 2026</span><span>ДЕМОНСТРАЦИОННЫЙ ПРОЕКТ · НЕ РЕАЛЬНАЯ ТЕЛЕМЕТРИЯ</span></footer>
+</body>
+</html>
