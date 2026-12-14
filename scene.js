@@ -67,6 +67,16 @@ window.addEventListener('pointermove', (event) => {
   pointer = [event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5];
 }, { passive: true });
 
+function updateSceneVisibility() {
+  const section = document.querySelector('#mission');
+  const bounds = section.getBoundingClientRect();
+  const visible = bounds.top < window.innerHeight * 0.75 && bounds.bottom > window.innerHeight * 0.2;
+  document.body.classList.toggle('scene-active', visible);
+}
+window.addEventListener('scroll', updateSceneVisibility, { passive: true });
+window.addEventListener('resize', updateSceneVisibility, { passive: true });
+updateSceneVisibility();
+
 function showFallback(error) {
   webglStatus = 'fallback';
   document.body.classList.add('no-gl');
