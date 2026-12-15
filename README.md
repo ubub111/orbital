@@ -1,37 +1,64 @@
-# ORBITAL / Beyond the known
+# ORBITAL — не Землёй единой
 
-An independent, responsive experimental WebGL portfolio site about planets and orbital mechanics.
+Интерактивный атлас: Земля, Марс и Сатурн считаются лучами прямо в браузере, а спутник в
+«лаборатории» летит по формулам Кеплера. Голый WebGL 2: ни библиотек, ни 3D-моделей, ни сборки.
 
-## Live site
+**https://ubub111.github.io/orbital/**
 
-**https://ubub111.github.io/orbital/** (requires enabling GitHub Pages in repository settings).
+## Что внутри
 
-## Features
+- **Планета — не картинка.** Для каждого пикселя шейдер пускает луч из камеры, ищет пересечение со
+  сферой и считает свет: закат у терминатора, солнечный блик на океане, огни городов на ночной
+  стороне, тень колец на Сатурне и тень планеты на кольцах.
+- **Камера едет по скроллу.** Четыре главы — четыре положения камеры; между ними всё плавно
+  интерполируется. Смена планеты спрятана за вираж камеры с горизонтальным смазом.
+- **Лаборатория орбит.** Перигей, апогей и наклонение; период — из третьего закона Кеплера,
+  скорость — из интеграла энергии, положение — из уравнения Кеплера (метод Ньютона) на каждом
+  кадре. Поэтому на эллипсе спутник сам разгоняется у перигея. Готовые орбиты: МКС, «Спутник-1»,
+  «Молния», геостационарная.
+- **Кино.** Bloom, ACES-тонмаппинг, блики объектива, плёночное зерно и виньетка — свои шейдеры.
+- Без внешних запросов: шрифты и карты лежат в репозитории. Уважает `prefers-reduced-motion`,
+  без WebGL 2 показывает статичную замену, подстраивает разрешение под скорость видеокарты.
 
-- Native WebGL 1.0 full-screen procedural fragment shader, animated starfield and planets.
-- Three selectable worlds: Earth, Mars and Saturn (stylized illustrations, not accurate astronomical textures).
-- Earth circular-orbit calculator with adjustable 200–2000 km altitude, orbital speed and period derived from Earth's standard gravitational parameter.
-- Responsive layout, scroll reveal, accessible controls, reduced-motion support and reduced GPU pixel density.
-- No tracking scripts, no external JavaScript, no build tools and no runtime dependencies.
+## Запуск локально
 
-## Run locally
+Карты и модули не открываются через `file://`, нужен любой статический сервер:
 
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000
 ```
 
-Open **http://localhost:8000/**. You may also open `index.html` directly.
+и открыть <http://localhost:8000/>.
 
-## GitHub Pages
+Параметры для отладки: `?fixed=1` — отключить подстройку разрешения, `?dt=0.12` — фиксированный
+шаг времени (удобно на машине без видеокарты).
 
-Repository owner: Settings → Pages → Build and deployment → **GitHub Actions**. The workflow at `.github/workflows/pages.yml` deploys the site on push to `main`.
+## Структура
 
-## Limitations
+```
+index.html        разметка и тексты
+style.css         типографика, раскладка и «якоря сцены» каждой главы (--s-*)
+js/app.js         хореография камеры, переключение планет, лаборатория, HUD
+js/scene.js       рендерер: четыре прохода
+js/shaders.js     GLSL: сцена, bloom, финальная сборка, орбита
+js/lab.js         орбитальная механика и форматирование чисел
+js/gl.js          обвязка WebGL 2
+textures/         карты NASA в WebP
+fonts/            Geologica и JetBrains Mono (woff2)
+```
 
-This is an independently developed **portfolio concept**, not a real space organization. Orbital calculations assume a circular two-body Earth orbit with no drag, perturbations or relativity. Planetary rendering is a stylized procedural shader, not an astronomical simulation. Native WebGL availability is device-dependent; a CSS fallback is provided.
+## Данные и лицензии
 
-## Stack
+- Карты поверхности — NASA (public domain): Blue Marble Next Generation (R. Stöckli, NASA Earth
+  Observatory), Earth's City Lights (DMSP 1994–1995), Mars Viking MDIM 2.1, LRO.
+  Маска суши, рельеф и облака — из примеров [three.js](https://github.com/mrdoob/three.js) (MIT).
+- Параметры планет — NASA Planetary Fact Sheet; спутники Сатурна — 274 на 2025 год.
+- Шрифты — Geologica и JetBrains Mono (SIL Open Font License).
 
-Semantic HTML · CSS · Vanilla JavaScript · WebGL / GLSL · GitHub Actions / Pages
+## Оговорки
 
-© 2026 ORBITAL — Portfolio demo.
+Это портфолио-проект, а не космическое агентство. Освещение и атмосфера — художественная модель,
+не физически точная. В лаборатории время ускорено в 1000 раз, а радиус орбиты растянут по
+логарифмической шкаре — иначе низкая орбита слипнется с планетой.
+
+© 2026 ORBITAL
