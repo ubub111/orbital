@@ -70,7 +70,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: var(--bar); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -98,13 +98,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   opacity: 0; transition: opacity 1.4s var(--ease);
 }
 .scene-ready #stage { opacity: 1; }
-.no-webgl #stage { display: none; }
-.no-webgl .chapter--hero::after {
-  content: ''; position: absolute; z-index: -1; right: -14vw; top: 50%; width: min(80vw, 1100px); aspect-ratio: 1;
-  transform: translateY(-50%); border-radius: 50%;
-  background: radial-gradient(circle at 74% 34%, #7fb3d4 0%, #33689a 26%, #102c4e 54%, #050c16 80%);
-  box-shadow: -40px 0 120px #000, inset 70px -10px 120px #000;
+.no-webgl #stage, .no-js :is(.lab-controls, .lab-actions, .telemetry) { display: none; }
+.no-webgl #lab-note::before { content: 'Статичный режим. Доступны расчёты без анимации. '; }
+.no-js .lab-grid { grid-template-columns: 1fr; }
+:is(.no-webgl, .no-js) :is(#pause, #orbit-toggle), html:not(.scene-ready) .rotation { display: none; }
+:is(.no-webgl, .no-js) :is(#home, #worlds, #lab)::after {
+  content: ''; position: absolute; z-index: -2; pointer-events: none;
+  width: min(45vw, 78svh); aspect-ratio: 1; left: 75%; top: 50%; transform: translate(-50%, -50%);
+  background: url('textures/view-0.jpg') center / contain no-repeat;
+  mask-image: radial-gradient(closest-side, black 86%, transparent);
 }
+[data-planet="1"].no-webgl #worlds::after { background-image: url('textures/view-1.jpg'); }
+[data-planet="2"].no-webgl #worlds::after { background-image: url('textures/view-2.jpg'); }
 .scene-labels { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .scene-label {
   position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 8px;
@@ -154,7 +159,7 @@ main { position: relative; z-index: 1; }
   display: grid; align-content: center; padding: calc(var(--bar) + 80px) var(--gutter) 72px;
   --s-x: 0.5; --s-y: 0.5; --s-r: 0.4; --s-el: 10; --s-az: 0; --s-phi: 72; --s-theta: 10;
   --s-moon: 0; --s-mx: 0.17; --s-my: 0.24; --s-mr: 0.021;
-  --s-x-saturn: 0.72; --s-r-saturn: 0.2; --s-el-saturn: 27;
+  --s-x-saturn: 0.75; --s-r-saturn: 0.225; --s-el-saturn: 27;
 }
 /* keeps the copy readable where the planet comes close */
 .chapter::before {
@@ -162,8 +167,8 @@ main { position: relative; z-index: 1; }
   background: linear-gradient(90deg, rgba(4, 7, 12, 0.6) 0%, rgba(4, 7, 12, 0.3) 30%, rgba(4, 7, 12, 0) 58%);
 }
 .chapter--hero { --s-x: 0.86; --s-y: 0.5; --s-r: 0.76; --s-el: 6; --s-az: 0; --s-phi: 80; --s-theta: 14; --s-moon: 1; --s-mx: 0.5; --s-my: 0.15; }
-.chapter--worlds { --s-x: 0.71; --s-y: 0.5; --s-r: 0.4; --s-el: 13; --s-az: 34; }
-.chapter--lab { --s-x: 0.73; --s-y: 0.5; --s-r: 0.165; --s-el: 26; --s-az: -24; --s-phi: 62; --s-theta: 16; }
+.chapter--worlds { --s-x: 0.75; --s-y: 0.5; --s-r: 0.5; --s-el: 13; --s-az: 34; }
+.chapter--lab { --s-x: 0.76; --s-y: 0.5; --s-r: 0.36; --s-el: 26; --s-az: -24; --s-phi: 62; --s-theta: 16; }
 .chapter--about { --s-x: 0.5; --s-y: 1.3; --s-r: 1.05; --s-el: 0; --s-az: 0; --s-phi: 183; --s-theta: 22.1; }
 .chapter--about::before {
   background: linear-gradient(0deg, rgba(4, 7, 12, 0) 45%, rgba(4, 7, 12, 0.55) 100%);
@@ -174,12 +179,12 @@ main { position: relative; z-index: 1; }
 .chapter-grid--wide { grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: 32px clamp(32px, 6vw, 120px); align-items: start; }
 .chapter-side .facts { margin-top: 6px; }
 .chapter-copy .cta { margin-top: 30px; }
-.lab-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 6px 44px; align-items: start; margin-top: 24px; }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 6px 26px; align-items: start; margin-top: 24px; }
 .lab-data .readout { margin-top: 0; grid-template-columns: 1fr 1fr; gap: 0 22px; }
 .chapter--lab h2 { font-size: clamp(2.4rem, 4.9vw, 4.7rem); }
 .lab-data .lab-actions { margin-top: 18px; }
 .lab-data .note { margin-top: 16px; }
-.chapter-copy { max-width: 620px; }
+.chapter-copy { max-width: min(620px, 46vw); }
 .chapter-head {
   position: absolute; left: var(--gutter); right: var(--gutter); top: calc(var(--bar) + 24px);
   display: flex; justify-content: space-between; gap: 16px; padding-top: 12px;
@@ -241,8 +246,8 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
 .readout dt { font: 400 12px/1.4 var(--mono); letter-spacing: 0.06em; color: var(--muted); }
 .readout dd { margin: 4px 0 0; font: 500 17px/1.3 var(--mono); font-variant-numeric: tabular-nums; transition: opacity 0.25s; }
 .readout--facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
-.readout--lab dd { font-size: 22px; }
-.readout.is-swapping dd { opacity: 0.25; }
+.readout--lab dd { font-size: clamp(16px, 1.4vw, 19px); }
+
 
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .presets button, .lab-actions button {
@@ -290,6 +295,39 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
 .js .chapter.is-in .chapter-side > * { opacity: 1; transform: none; }
 .js .chapter.is-in .chapter-side > :nth-child(2) { transition-delay: 0.1s; }
 
+/* The same amber as the orbital marker identifies interactive elements. */
+.eyebrow-line, .nav a[aria-current]::after { background: var(--accent); }
+.eyebrow, .chapter-head span:first-child, .facts .index,
+.worlds button[aria-pressed='true'] .index, .slider output { color: var(--accent); }
+.chapter--hero .cta-orb { background: var(--accent); color: var(--bg); border-color: transparent; }
+.chapter--hero .cta:hover .cta-orb { background: #ffcd91; }
+.chapter--hero .lead { max-width: 46ch; }
+.hero-foot { text-shadow: 0 1px 5px #000; }
+.worlds button[aria-pressed='true'] {
+  background: linear-gradient(90deg, #ffb35c17, #ffb35c04); box-shadow: inset 2px 0 var(--accent);
+}
+.presets button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }
+.rotation {
+  position: absolute; top: 82svh; left: 75%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 16px; color: var(--muted);
+  font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+}
+.rotation button {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong);
+  background: #04070cb3; color: var(--fg); font: 20px sans-serif;
+}
+.rotation button:hover { color: var(--accent); border-color: currentColor; }
+@media (min-width: 861px) and (max-width: 1140px) {
+  .lab-grid { gap: 18px; grid-template-columns: 1fr; }
+  .lab-data .readout { grid-template-columns: repeat(2, 1fr); }
+  .readout--facts { grid-template-columns: 1fr 1fr; }
+  .chapter--worlds { --s-r: 0.38; --s-r-saturn: 0.17; }
+}
+@media (max-width: 370px) {
+  .brand span { display: none; }
+  .readout--facts dd { overflow-wrap: anywhere; }
+}
+
 /* ---------- narrow screens: the planet goes up, the copy moves under it ---------- */
 @media (max-width: 1100px) {
   .telemetry { display: none; }
@@ -307,11 +345,11 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
     --s-x-saturn: 0.5; --s-r-saturn: 0.235; --s-el-saturn: 27;
   }
   .chapter::before {
-    background: linear-gradient(0deg, var(--bg) 0%, rgba(4, 7, 12, 0.72) 30%, rgba(4, 7, 12, 0) 58%);
+    background: linear-gradient(180deg, transparent 34svh, rgba(4, 7, 12, .91) 43svh, var(--bg) 85svh);
   }
-  .chapter--hero { --s-r: 0.6; padding-bottom: 92px; }
-  .chapter--worlds { --s-r: 0.37; }
-  .chapter--lab { --s-r: 0.1; --s-el: 30; --s-y: 0.18; }
+  .chapter--hero { --s-r: 0.32; --s-moon: 0; --s-y: 0.225; }
+  .chapter--worlds { --s-r: 0.265; --s-y: 0.225; --s-r-saturn: 0.135; }
+  .chapter--lab { --s-r: 0.23; --s-el: 30; --s-y: 0.235; }
   .chapter--about { --s-r: 1.25; --s-y: 1.86; align-content: start; padding-top: calc(var(--bar) + 40px); padding-bottom: 44svh; }
   .chapter--about::before { background: linear-gradient(0deg, rgba(4, 7, 12, 0.15) 0%, rgba(4, 7, 12, 0.62) 55%, rgba(4, 7, 12, 0.5) 100%); }
   .chapter--about .chapter-head { margin-bottom: 10px; }
@@ -330,7 +368,24 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
   .chapter--lab .chapter-grid { grid-template-columns: minmax(0, 1fr); }
   .lab-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .lab-data .readout { gap: 0 18px; }
+  .chapter-copy { max-width: 100%; }
   .chapter { padding-bottom: 64px; }
+  .chapter--hero { padding-bottom: 78px; }
+  .chapter--hero .lead { font-size: 15px; line-height: 1.5; }
+  .chapter--hero .cta { margin-top: 18px; }
+  .chapter--hero h1 { margin: 18px 0; }
+  .hero-foot { bottom: 20px; }
+  .scene-label { transition: none; }
+  .chapter--worlds { padding-top: calc(37svh + 64px); }
+  .chapter--worlds .chapter-head, .chapter--lab .chapter-head { margin-bottom: 0; }
+  .chapter--worlds h2, .chapter--lab h2 { margin: 14px 0; }
+  .chapter--worlds .lead, .chapter--lab .lead { font-size: 15px; }
+  .worlds { margin-top: 16px; }
+  .worlds button { min-height: 52px; padding-block: 6px; }
+  .rotation { top: max(37svh, 116px); left: 50%; }
+  :is(.no-webgl, .no-js) :is(#home, #worlds, #lab)::after {
+    width: min(82vw, 34svh); top: calc(52px + 17svh); left: 50%;
+  }
   .readout dd { font-size: 15px; }
   .readout--lab dd { font-size: 18px; }
   .worlds .name { font-size: 22px; }
@@ -338,7 +393,8 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
 }
 /* laptop screens: the lab and the archive must fit the first screen */
 @media (min-width: 861px) and (max-height: 860px) {
-  .chapter { padding-top: calc(var(--bar) + 40px); padding-bottom: 64px; }
+  .chapter { padding-top: calc(var(--bar) + 64px); padding-bottom: 56px; }
+  .chapter--hero { padding-top: calc(var(--bar) + 20px); padding-bottom: 80px; }
   h2 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); margin: 14px 0 16px; }
   .lead { font-size: 1rem; }
   .worlds { margin-top: 18px; }
@@ -356,10 +412,10 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
   .chapter-side .facts { margin-top: 0; }
 }
 @media (max-width: 420px) {
-  .nav a { padding: 0 8px; font-size: 13px; }
-  .nav a[data-nav='about'] { display: none; }
+  .nav a { font-size: 13px; }
+  .nav a { white-space: nowrap; padding-inline: 6px; }
   .brand { letter-spacing: 0.06em; gap: 8px; }
-  .readout--facts { grid-template-columns: 1fr; }
+  .topbar { padding-inline: 12px; gap: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

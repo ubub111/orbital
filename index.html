@@ -6,10 +6,13 @@
   <meta name="theme-color" content="#04070c">
   <title>ORBITAL — Земля, Марс и Сатурн со стороны</title>
   <meta name="description" content="Интерактивный атлас: Земля, Марс и Сатурн считаются лучами в браузере, а спутник летит по формулам Кеплера. WebGL без библиотек.">
+  <link rel="canonical" href="https://ubub111.github.io/orbital/">
+  <meta property="og:url" content="https://ubub111.github.io/orbital/">
+  <meta property="og:locale" content="ru_RU">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ORBITAL — не Землёй единой">
   <meta property="og:description" content="Планеты, кольца и орбитальная механика в реальном времени: свет, атмосфера и закат у терминатора считаются для каждого пикселя.">
-  <meta property="og:image" content="og/cover.jpg">
+  <meta property="og:image" content="https://ubub111.github.io/orbital/og/cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="fonts/Geologica-cyr.woff2" crossorigin>
@@ -55,9 +58,9 @@
     <section class="chapter chapter--hero" id="home" data-scene="home" aria-labelledby="h-home">
       <div class="chapter-grid">
         <div class="chapter-copy">
-          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Интерактивный атлас · WebGL без библиотек</p>
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Интерактивный атлас планет</p>
           <h1 id="h-home">Не<br><span class="outline">Землёй</span><br>единой</h1>
-          <p class="lead">Земля, Марс и Сатурн здесь не картинки. Это свет и лучи, которые браузер считает для каждого пикселя, пока вы читаете эту строку. Листайте: камера полетит дальше.</p>
+          <p class="lead">Рассмотрите ночные огни Земли, полярные шапки Марса и кольца Сатурна. Затем выведите спутник на свою орбиту.</p>
           <a class="cta" href="#worlds">
             <span class="cta-orb"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></span>
             <span>Выбрать мир</span>
@@ -72,16 +75,20 @@
     </section>
 
     <section class="chapter chapter--worlds" id="worlds" data-scene="worlds" aria-labelledby="h-worlds">
-      <header class="chapter-head"><span>02 / Планетный архив</span><span>Нажмите — камера перенесёт</span></header>
+      <header class="chapter-head"><span>02 / Планетный архив</span><span>Солнечная система</span></header>
+      <div class="rotation">
+        <button type="button" data-turn="-1" aria-label="Повернуть планету влево">←</button>
+        <span>Вращение</span>
+        <button type="button" data-turn="1" aria-label="Повернуть планету вправо">→</button>
+      </div>
       <div class="chapter-grid">
         <div class="chapter-copy">
-          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Путешествие по Солнечной системе</p>
           <h2 id="h-worlds">Другие <span class="outline">миры</span></h2>
-          <p class="lead">Три планеты, три характера: океан, пустыня и кольца из льда. Выберите мир — камера сделает вираж и перенесёт к нему.</p>
+          <p class="lead">Выберите планету и сравните, сколько длятся сутки и год на каждом из трёх миров.</p>
           <div class="worlds" role="group" aria-label="Выбор планеты">
-            <button type="button" data-world="0" aria-pressed="true"><span class="index">01</span><span class="name">Земля<small>Голубая планета</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
-            <button type="button" data-world="1" aria-pressed="false"><span class="index">02</span><span class="name">Марс<small>Красная планета</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
-            <button type="button" data-world="2" aria-pressed="false"><span class="index">03</span><span class="name">Сатурн<small>Жемчужина системы</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
+            <button type="button" data-world="0" aria-pressed="true"><span class="index">01</span><span class="name">Земля<small>Третья от Солнца</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
+            <button type="button" data-world="1" aria-pressed="false"><span class="index">02</span><span class="name">Марс<small>Четвёртая от Солнца</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
+            <button type="button" data-world="2" aria-pressed="false"><span class="index">03</span><span class="name">Сатурн<small>Шестая от Солнца</small></span><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg></button>
           </div>
           <dl class="readout readout--facts" id="world-facts" aria-live="polite">
             <div><dt>Диаметр</dt><dd><span class="num" data-fact="diameter">12 756</span> км</dd></div>
@@ -90,7 +97,7 @@
             <div><dt>Гравитация</dt><dd><span class="num" data-fact="gravity">9,81</span> м/с²</dd></div>
             <div><dt>Спутников</dt><dd class="num" data-fact="moons">1</dd></div>
             <div><dt>До Солнца</dt><dd><span class="num" data-fact="dist">149,6</span> млн км</dd></div>
-            <div><dt>Ср. температура</dt><dd class="num" data-fact="temp">+15</dd></div>
+            <div><dt>Ср. температура</dt><dd class="num" data-fact="temp">+15 °C</dd></div>
           </dl>
           <p class="note">Данные: NASA Planetary Fact Sheet; спутники Сатурна — на 2025 год.</p>
         </div>
@@ -101,9 +108,8 @@
       <header class="chapter-head"><span>03 / Баллистика</span><span>Живая модель</span></header>
       <div class="chapter-grid">
         <div class="chapter-copy">
-          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Центр управления полётами</p>
           <h2 id="h-lab">Спутник <span class="outline">на орбите</span></h2>
-          <p class="lead">Орбита — это падение, которое каждый раз промахивается мимо Земли. Сдвиньте высоты: у перигея спутник разгонится сам. Это второй закон Кеплера, а не анимация.</p>
+          <p class="lead">Поднимите апогей и проследите за скоростью. Ближе к Земле спутник разгоняется, дальше от неё замедляется.</p>
           <div class="lab-grid">
             <div class="lab-controls">
               <div class="presets" role="group" aria-label="Готовые орбиты">
@@ -141,7 +147,7 @@
                   Сбросить
                 </button>
               </div>
-              <p class="note" id="lab-note">Время ускорено в 1000 раз. Радиус орбиты растянут по логарифмической шкаре — иначе низкая орбита слипнется с планетой.</p>
+              <p class="note" id="lab-note">Время ускорено в 1 000 раз. Высота показана в логарифмическом масштабе, чтобы были видны низкие орбиты.</p>
             </div>
           </div>
         </div>
@@ -154,7 +160,7 @@
         <div class="chapter-copy">
           <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Инженерия без библиотек</p>
           <h2 id="h-about">Смотреть <span class="outline">вверх</span></h2>
-          <p class="lead">ORBITAL — портфолио-эксперимент. Атмосфера, кольца и орбитальная механика написаны с нуля на голом WebGL&nbsp;2: ни одной библиотеки, ни одной 3D-модели, ни одной сборки.</p>
+          <p class="lead">ORBITAL строит планеты прямо в браузере. За свет, тени и атмосферу отвечают шейдеры WebGL&nbsp;2, а за движение спутника — законы Кеплера.</p>
           <a class="cta" href="#home">
             <span class="cta-orb"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 14V6M6 9.5L10 6l4 3.5"/></svg></span>
             <span>Ещё один круг</span>
@@ -168,11 +174,11 @@
             </li>
             <li>
               <span class="index">02</span>
-              <div><b>Кеплер на каждом кадре</b><p>Спутник летит по настоящим формулам: уравнение Кеплера решается методом Ньютона, скорость берётся из интеграла энергии. Поэтому у перигея он разгоняется сам.</p></div>
+              <div><b>Кеплер на каждом кадре</b><p>На каждом кадре браузер решает уравнение Кеплера методом Ньютона. Так он находит положение спутника и рассчитывает его скорость.</p></div>
             </li>
             <li>
               <span class="index">03</span>
-              <div><b>Кино из чисел</b><p>Свечение, блики объектива, смаз на вираже, плёночное зерно и кинематографический тонмаппинг написаны вручную и складываются из четырёх проходов рендера.</p></div>
+              <div><b>Кино из чисел</b><p>После расчёта освещения браузер добавляет свечение атмосферы, блики объектива и мелкое плёночное зерно.</p></div>
             </li>
           </ul>
         </div>
@@ -186,6 +192,6 @@
     <span class="footer-note">Карты: NASA — Blue Marble Next Generation, DMSP City Lights, Viking MDIM 2.1, LRO. Маска суши, рельеф и облака — из примеров three.js. Шрифты: Geologica, JetBrains Mono (OFL).</span>
     <a href="#home">Наверх</a>
   </footer>
-  <noscript><p class="noscript">Для сцены нужен JavaScript. Текст, данные планет и формулы доступны и без него.</p></noscript>
+  <noscript><p class="noscript">Для переключения планет и расчёта орбит включите JavaScript.</p></noscript>
 </body>
 </html>

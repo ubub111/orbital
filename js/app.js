@@ -20,9 +20,9 @@ const nf2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFr
 const WORLDS = [
   { diameter: 12756, day: '23 ч 56 мин', year: '365,25 сут', gravity: 9.81, moons: 1, dist: 149.6, temp: 15 },
   { diameter: 6792, day: '24 ч 37 мин', year: '687 сут', gravity: 3.71, moons: 2, dist: 227.9, temp: -65 },
-  { diameter: 120536, day: '≈ 10 ч 40 мин', year: '29,4 лет', gravity: 10.44, moons: 274, dist: 1434, temp: -140 },
+  { diameter: 120536, day: '≈ 10 ч 40 мин', year: '29,4 года', gravity: 10.44, moons: 274, dist: 1434, temp: -140 },
 ];
-const signed = (v) => (v > 0 ? `+${v}` : `−${Math.abs(v)}`);
+const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} °C`;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -42,6 +42,7 @@ const state = {
   ringOpen: 0, // Saturn's rings fold out after the cut
   paused: reducedMotion.matches,
   time: 0, // clock of the scene, stops on pause
+  turns: [0, 0, 0],
   spin: 4.4, // planet rotation angle
   pointer: { x: 0, y: 0, sx: 0, sy: 0 },
   cur: null, // smoothed scene parameters
@@ -89,16 +90,13 @@ function chapterTarget(chapter, labRadius) {
 
 function updateWeights() {
   const vh = window.innerHeight;
-  let total = 0;
-  chapters.forEach((chapter) => {
-    const rect = chapter.el.getBoundingClientRect();
-    const offset = Math.abs(rect.top + rect.height / 2 - vh / 2) / vh;
-    const t = M.clamp(1 - offset / 0.9, 0, 1);
-    chapter.weight = t * t * (3 - 2 * t);
-    total += chapter.weight;
-  });
-  chapters.forEach((chapter) => {
-    chapter.weight /= total || 1;
+  // Blend across section boundaries, even when a chapter spans several screens.
+  let remaining = 1;
+  chapters.forEach((chapter, i) => {
+    const bottom = chapter.el.getBoundingClientRect().bottom;
+    const t = M.clamp((bottom / vh - 0.1) / 0.8, 0, 1);
+    chapter.weight = i === chapters.length - 1 ? remaining : remaining * t * t * (3 - 2 * t);
+    remaining -= chapter.weight;
   });
   return chapters.reduce((best, chapter) => (chapter.weight > best.weight ? chapter : best), chapters[0]);
 }
@@ -224,11 +222,11 @@ function renderFrame(dt, labElements, labMoving) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const aspect = vw / vh;
-  const dominant = updateWeights();
+  updateNavigation(updateWeights());
 
   // how much room the orbit needs: the apogee must fit in the free half of the screen
   const apogee = Lab.visualRadius(labElements.ra);
-  const labRadius = Math.min(0.42, 0.46 * aspect) / apogee;
+  const labRadius = (vw <= 860 ? Math.min(0.29, 0.74 * aspect) : Math.min(0.64, 0.32 * aspect)) / apogee;
 
   const target = {};
   KEYS.forEach((key) => {
@@ -239,10 +237,9 @@ function renderFrame(dt, labElements, labMoving) {
   });
   if (!state.cur) state.cur = { ...target };
   const cur = state.cur;
-  const speed = reducedMotion.matches ? 6 : 1;
   let moving = false;
   KEYS.forEach((key) => {
-    cur[key] = M.damp(cur[key], target[key], RATES[key] * speed, dt);
+    cur[key] = reducedMotion.matches ? target[key] : M.damp(cur[key], target[key], RATES[key], dt);
     if (Math.abs(cur[key] - target[key]) > 2e-4) moving = true;
   });
   const worldWeight = chapters.find((c) => c.key === 'worlds').weight;
@@ -271,8 +268,7 @@ function renderFrame(dt, labElements, labMoving) {
     else state.whip = { t: 0, dur: 0.95, cut: false };
   }
   const wantRing = state.shown === SATURN ? 1 : 0;
-  const ringBefore = state.ringOpen;
-  state.ringOpen = M.damp(state.ringOpen, wantRing, wantRing ? 2.2 : 10, dt);
+  state.ringOpen = reducedMotion.matches ? wantRing : M.damp(state.ringOpen, wantRing, wantRing ? 2.2 : 10, dt);
   if (Math.abs(state.ringOpen - wantRing) > 0.002) moving = true;
 
   // --- clocks
@@ -285,14 +281,17 @@ function renderFrame(dt, labElements, labMoving) {
   }
 
   // --- pointer parallax
-  const parallax = reducedMotion.matches ? { x: 0, y: 0 } : state.pointer;
+  const parallax = state.pointer;
   parallax.sx = M.damp(parallax.sx, parallax.x * 0.05, 4, dt);
   parallax.sy = M.damp(parallax.sy, parallax.y * 0.035, 4, dt);
 
   // --- camera, Sun, Moon
   let elevation = cur.el;
   if (state.shown === SATURN) elevation -= (1 - M.easeOut(state.ringOpen)) * (cur.el - 3);
-  const cam = buildCamera(cur.x, cur.y, cur.r, elevation, cur.az + whipOffset * 180 / Math.PI, aspect, { x: parallax.sx, y: parallax.sy });
+  // Orbit Saturn so manual turns reveal the changing angle of its rings.
+  const turn = state.turns[state.shown] * worldWeight;
+  const azimuth = cur.az + (whipOffset - (state.shown === SATURN ? turn : 0)) * 180 / Math.PI;
+  const cam = buildCamera(cur.x, cur.y, cur.r, elevation, azimuth, aspect, { x: parallax.sx, y: parallax.sy });
   const sun = sunDirection(cam, cur.phi, cur.theta);
   const sunScreen = sunOnScreen(cam, sun, vw, vh, aspect);
 
@@ -313,30 +312,36 @@ function renderFrame(dt, labElements, labMoving) {
 
   // --- orbit lab
   const satM = Lab.meanAnomaly(labElements, lab.time);
-  const orbit = buildOrbit(labElements, satM);
-  scene.setGeometry(orbit.data);
+  const orbit = labWeight > 0 ? buildOrbit(labElements, satM) : null;
+  if (orbit) scene.setGeometry(orbit.data);
   const view = M.viewMatrix(cam.right, cam.up, cam.fwd, cam.pos);
   const proj = M.perspectiveMatrix(TAN_HALF, aspect, 0.05, 300);
 
   // labels for the satellite and the two apsides
-  const labelAlpha = labWeight > 0.25 && lab.orbit > 0.5 ? 1 : 0;
+  const controlsTop = vw <= 860 && labWeight > 0.6 ? $('#lab .chapter-grid').getBoundingClientRect().top : vh;
+  const labelAlpha = labWeight > 0.6 && lab.orbit > 0.5 ? 1 : 0;
   // labels step away from the planet so that they never sit on its face
   const centre = project(cam, [0, 0, 0], vw, vh, aspect) || { x: vw / 2, y: vh / 2 };
   const labelPoints = {
-    sat: orbit.sat,
+    sat: orbit?.sat,
     peri: Lab.orbitPoint(labElements, 0),
     apo: Lab.orbitPoint(labElements, Math.PI),
   };
   // on a narrow screen only the satellite keeps its label: the apsides would collide with it
-  const compact = vw < 640;
+  const compact = vw <= 860;
   Object.entries(labelPoints).forEach(([key, p]) => {
     const el = labels[key];
     const screen = labelAlpha && !(compact && key !== 'sat') ? project(cam, p, vw, vh, aspect) : null;
-    const visible = screen && screen.x > 0 && screen.x < vw && screen.y > 0 && screen.y < vh;
-    const alpha = visible ? labelAlpha * hiddenBehindPlanet(cam, p) : 0;
+    const visible = screen && screen.x > 0 && screen.x < vw && screen.y > 60 && screen.y < vh - 24 && (!compact || screen.y < controlsTop - 48);
+    const alpha = visible && (key === 'sat' || lab.ha !== lab.hp) ? labelAlpha * hiddenBehindPlanet(cam, p) : 0;
     if (alpha > 0.02) {
       const away = M.normalize([screen.x - centre.x, screen.y - centre.y, 0]);
-      el.style.transform = `translate(${Math.round(screen.x + away[0] * 26)}px, ${Math.round(screen.y + away[1] * 26)}px)`;
+      const left = screen.x + away[0] * 20 - (away[0] < 0 ? el.offsetWidth : 0);
+      if (!compact && left < vw * 0.52) {
+        el.classList.remove('is-on');
+        return;
+      }
+      el.style.transform = `translate(${Math.round(M.clamp(left, 4, vw - el.offsetWidth - 4))}px, ${Math.round(Math.max(66, screen.y + away[1] * 24 - 10))}px)`;
       el.classList.add('is-on');
     } else {
       el.classList.remove('is-on');
@@ -344,7 +349,9 @@ function renderFrame(dt, labElements, labMoving) {
   });
 
   // --- draw (a paused, settled scene is not redrawn)
-  if (state.paused && !moving && !labMoving && !state.dirty && Math.abs(parallax.sx - parallax.x * 0.05) < 1e-4 && Math.abs(parallax.sy - parallax.y * 0.035) < 1e-4) return;
+  state.settling = moving || labMoving || !!state.whip ||
+    Math.abs(parallax.sx - parallax.x * 0.05) >= 1e-4 ||
+    Math.abs(parallax.sy - parallax.y * 0.035) >= 1e-4;
   state.dirty = false;
   state.framesDrawn = (state.framesDrawn || 0) + 1;
   const scale = fixedQuality ? (window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 1.75) * state.quality;
@@ -356,7 +363,7 @@ function renderFrame(dt, labElements, labMoving) {
   scene.render({
     camera: { ...cam, tanHalf: TAN_HALF },
     sun,
-    planet: { pos: [0, 0, 0], radius: 1, type: state.shown, frame: planetFrame(state.shown, state.spin), ring: M.easeOut(state.ringOpen) },
+    planet: { pos: [0, 0, 0], radius: 1, type: state.shown, frame: planetFrame(state.shown, state.spin + (state.shown === SATURN ? 0 : turn)), ring: M.easeOut(state.ringOpen) },
     moon,
     universe: 1,
     time: state.time,
@@ -364,9 +371,11 @@ function renderFrame(dt, labElements, labMoving) {
     grain: reducedMotion.matches ? 0.005 : 0.011,
     sunScreen: [sunScreen.x, sunScreen.y],
     sunVisibility: sunScreen.vis,
-    geometry: { view, proj, ribbonCount: orbit.ribbonCount, satS: satM / TAU, orbit: labWeight, line: lab.orbit },
+    geometry: orbit && { view, proj, ribbonCount: orbit.ribbonCount, satS: satM / TAU, orbit: labWeight, line: lab.orbit },
   });
+}
 
+function updateNavigation(dominant) {
   // --- HUD: chapter number and the current section in the navigation
   if (dominant !== state.dominant) {
     state.dominant = dominant;
@@ -408,16 +417,17 @@ function tick(now) {
   last = now;
   if (!scene) return;
 
+  if (state.paused && !state.dirty && !state.settling) return;
   const { cur } = lab;
   ['hp', 'ha', 'inc'].forEach((key) => {
-    cur[key] = M.damp(cur[key], lab[key], 9, dt);
+    cur[key] = reducedMotion.matches ? lab[key] : M.damp(cur[key], lab[key], 9, dt);
   });
   const labElements = Lab.elements(cur.hp, cur.ha, cur.inc);
   const labKey = `${cur.hp.toFixed(1)}|${cur.ha.toFixed(1)}|${cur.inc.toFixed(2)}`;
   const labMoving = labKey !== lastLab;
   lastLab = labKey;
 
-  adaptQuality(ms);
+  if (!state.paused) adaptQuality(ms);
   renderFrame(dt, labElements, labMoving);
 }
 
@@ -478,7 +488,6 @@ const factNodes = {};
 $$('#world-facts [data-fact]').forEach((node) => {
   factNodes[node.dataset.fact] = node;
 });
-const factValues = { ...WORLDS[0] };
 const factFormat = {
   diameter: (v) => nf0.format(v),
   gravity: (v) => nf2.format(v),
@@ -488,41 +497,25 @@ const factFormat = {
 };
 
 function showWorld(index) {
+  state.dirty = true;
   state.selected = index;
   state.region = 'worlds'; // the visitor asked for this planet: it is shown at once
   $$('[data-world]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.world) === index)));
   const next = WORLDS[index];
-  const from = { ...factValues };
-  const start = performance.now();
-  const duration = reducedMotion.matches ? 0 : 700;
-  const step = (now) => {
-    const t = duration ? M.easeOut(Math.min(1, (now - start) / duration)) : 1;
-    Object.entries(next).forEach(([key, value]) => {
-      const node = factNodes[key];
-      if (typeof value === 'number') {
-        factValues[key] = M.lerp(from[key], value, t);
-        node.textContent = factFormat[key](factValues[key]);
-      } else if (t >= 1 && node.textContent !== value) {
-        node.textContent = value;
-      }
-    });
-    if (t < 1) requestAnimationFrame(step);
-  };
-  // text facts change under a short fade
-  const list = $('#world-facts');
-  list.classList.add('is-swapping');
-  setTimeout(() => {
-    Object.entries(next).forEach(([key, value]) => {
-      if (typeof value === 'string') factNodes[key].textContent = value;
-    });
-    list.classList.remove('is-swapping');
-  }, duration * 0.4);
-  requestAnimationFrame(step);
+  // Publish one consistent set of values, including for screen readers.
+  Object.entries(next).forEach(([key, value]) => {
+    factNodes[key].textContent = factFormat[key] ? factFormat[key](value) : value;
+  });
+  document.documentElement.dataset.planet = index;
 }
 
 // ---------------------------------------------------------------- start
 
 function bindUI() {
+  $$('[data-turn]').forEach((button) => button.addEventListener('click', () => {
+    state.turns[state.selected] += Number(button.dataset.turn) * Math.PI / 6;
+    state.dirty = true;
+  }));
   $$('[data-world]').forEach((button) => button.addEventListener('click', () => showWorld(Number(button.dataset.world))));
   $$('.presets button').forEach((button) => button.addEventListener('click', () => setPreset(button.dataset.preset)));
   $('#hp').addEventListener('input', (event) => setAlt('hp', Lab.sliderToAlt(Number(event.target.value))));
@@ -546,6 +539,7 @@ function bindUI() {
     pause.title = label;
   };
   pause.addEventListener('click', () => {
+    state.dirty = true;
     state.paused = !state.paused;
     showPause();
   });
@@ -561,7 +555,7 @@ function bindUI() {
   toggle.addEventListener('click', () => setOrbit(!lab.orbit));
 
   window.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch') return;
+    if (reducedMotion.matches || state.paused || event.pointerType === 'touch') return;
     state.pointer.x = event.clientX / window.innerWidth - 0.5;
     state.pointer.y = event.clientY / window.innerHeight - 0.5;
   }, { passive: true });
@@ -576,16 +570,17 @@ function bindUI() {
   }, { threshold: 0.12 });
   chapters.forEach((chapter) => reveal.observe(chapter.el));
 
-  const onboard = new Date();
-  const telemetry = $('#telemetry');
-  setInterval(() => {
-    if (!state.loaded) return;
-    const s = Math.floor((Date.now() - onboard) / 1000);
-    const h = String(Math.floor(s / 3600)).padStart(2, '0');
-    const m = String(Math.floor((s / 60) % 60)).padStart(2, '0');
-    telemetry.textContent = `T+ ${h}:${m}:${String(s % 60).padStart(2, '0')}`;
-  }, 1000);
+  window.addEventListener('scroll', () => {
+    state.dirty = true;
+    if (!scene) updateNavigation(updateWeights());
+  }, { passive: true });
   reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) {
+      state.paused = true;
+      state.whip = null;
+      state.pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+      showPause();
+    }
     state.dirty = true;
   });
 }
@@ -601,10 +596,13 @@ async function start() {
     scene = new Scene(canvas);
   } catch (error) {
     document.documentElement.classList.add('no-webgl');
-    $('#telemetry').textContent = 'Сцена недоступна: нет WebGL 2';
+    updateNavigation(updateWeights());
+    $('#telemetry').textContent = 'Статичный режим';
     return;
   }
-  canvas.addEventListener('webglcontextlost', () => {
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    document.documentElement.classList.add('no-webgl');
     document.documentElement.classList.remove('scene-ready');
   });
   canvas.addEventListener('webglcontextrestored', () => window.location.reload());
@@ -615,11 +613,13 @@ async function start() {
     });
   } catch (error) {
     document.documentElement.classList.add('no-webgl');
-    $('#telemetry').textContent = 'Карты не загрузились';
+    scene = null;
+    updateNavigation(updateWeights());
+    $('#telemetry').textContent = 'Статичный режим';
     return;
   }
   document.documentElement.classList.add('scene-ready');
-  state.loaded = true;
+  $('#telemetry').textContent = 'WebGL 2';
   window.orbital = { scene, state, lab }; // debug handle, also handy in the console
   requestAnimationFrame(tick);
 }
