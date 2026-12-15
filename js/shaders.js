@@ -35,6 +35,7 @@ uniform sampler2D tDay;
 uniform sampler2D tNight;
 uniform sampler2D tData;    // r clouds, g land mask, b relief
 uniform sampler2D tMars;
+uniform sampler2D tSaturn;
 uniform sampler2D tMoon;
 
 out vec4 fragColor;
@@ -151,18 +152,19 @@ vec3 shadeEarth(vec3 rd, vec3 n) {
   vec3 day = pow(texture(tDay, uv).rgb, vec3(2.2));
   vec3 dat = texture(tData, uv).rgb;
   float land = smoothstep(0.2, 0.8, dat.g);
-  vec3 nn = uFrame * bumpNormal(l, l, dat.b * land, 0.016);
+  vec3 nn = uFrame * bumpNormal(l, l, dat.b * land, 0.003);
   vec3 L = uSun;
-  float ndl = dot(nn, L);
+  float ndl = mix(dot(n, L), dot(nn, L), 0.55);
   float ndl0 = dot(n, L);
   float dayMask = smoothstep(-0.06, 0.22, ndl0);
 
   // clouds cast a shadow a little away from the Sun
-  vec2 shadowUv = sphereUv(normalize(l + (inv * L) * 0.016));
-  float cloudShadow = smoothstep(0.3, 0.95, texture(tData, shadowUv).r);
+  vec2 shadowUv = sphereUv(normalize(l + (inv * L) * 0.004));
+  float cloudShadow = smoothstep(0.12, 0.88, texture(tData, shadowUv).r);
 
-  vec3 albedo = mix(day * vec3(0.82, 0.94, 1.08), day, land);
-  vec3 col = albedo * (max(ndl, 0.0) * 1.25 + 0.012) * (1.0 - 0.62 * cloudShadow);
+  vec3 ocean = vec3(0.004, 0.022, 0.065) + day * vec3(0.21, 0.32, 0.45);
+  vec3 albedo = mix(ocean, day * vec3(1.05, 1.08, 1.08), land);
+  vec3 col = albedo * (max(ndl, 0.0) * 1.25 + 0.012) * (1.0 - 0.38 * cloudShadow);
 
   // ocean: mirror highlight of the Sun and grazing reflection
   vec3 h = normalize(L - rd);
@@ -173,19 +175,25 @@ vec3 shadeEarth(vec3 rd, vec3 n) {
   float glint = pow(ndh, 520.0) * 2.6 + pow(ndh, 48.0) * 0.12;
   col += water * dayMask * (glint * (0.5 + 2.5 * fres) * vec3(1.0, 0.96, 0.9) + fres * vec3(0.22, 0.36, 0.6) * 0.32);
 
-  float cloud = smoothstep(0.3, 0.95, dat.r);
-  vec3 cloudCol = vec3(1.0, 0.985, 0.96) * (max(ndl0, 0.0) * 1.35 + 0.012);
-  col = mix(col, cloudCol, cloud * 0.95);
+  // Parallax between the cloud deck and the surface, fading near the limb.
+  vec3 view = inv * -rd;
+  vec2 cloudUv = sphereUv(normalize(l + view * (0.0015 / max(ndv, 0.22))));
+  float density = texture(tData, cloudUv).r;
+  float cloud = smoothstep(0.035, 0.89, density);
+  float relief = clamp((density - cloudShadow) * 0.42, -0.15, 0.18);
+  vec3 cloudCol = vec3(1.0, 0.985, 0.96) * (max(ndl0, 0.0) * (1.1 + relief) + 0.008);
+  col = mix(col, cloudCol, cloud * 0.98);
 
   // cities on the night side
-  float lights = pow(texture(tNight, uv).r, 1.6) * 2.4;
+  float lights = pow(texture(tNight, uv).r, 1.24) * 2.0;
   col += vec3(1.0, 0.76, 0.46) * lights * (1.0 - dayMask) * (1.0 - 0.85 * cloud);
 
   // air: blue at noon, amber along the terminator
   float rim = pow(1.0 - ndv, 3.0);
   float lit = smoothstep(-0.1, 0.42, ndl0);
   vec3 haze = mix(vec3(1.0, 0.5, 0.24), vec3(0.46, 0.68, 1.0), smoothstep(0.0, 0.3, ndl0));
-  col = mix(col, haze * 1.2, rim * lit * 0.8);
+  col += vec3(0.014, 0.042, 0.11) * lit * (1.0 - ndv * 0.83);
+  col = mix(col, haze, rim * lit * 0.72);
   col += vec3(0.3, 0.5, 0.95) * rim * (1.0 - lit) * 0.07;
   return col;
 }
@@ -196,11 +204,11 @@ vec3 shadeMars(vec3 rd, vec3 n) {
   vec2 uv = sphereUv(l);
   vec3 albedo = pow(texture(tMars, uv).rgb, vec3(2.2));
   float lum = dot(albedo, vec3(0.3, 0.59, 0.11));
-  vec3 nn = uFrame * bumpNormal(l, l, lum, 0.02);
+  vec3 nn = uFrame * bumpNormal(l, l, lum, 0.0018);
   float ndl = dot(nn, uSun);
   float ndl0 = dot(n, uSun);
   float ndv = max(dot(n, -rd), 0.0);
-  vec3 col = albedo * vec3(1.12, 1.0, 0.9) * (max(ndl, 0.0) * 1.55 + 0.006);
+  vec3 col = albedo * vec3(1.04, 1.1, 1.12) * (max(mix(ndl0, ndl, 0.55), 0.0) * 1.23 + 0.009);
   float rim = pow(1.0 - ndv, 3.2);
   col = mix(col, vec3(0.86, 0.56, 0.4) * 0.85, rim * smoothstep(-0.2, 0.35, ndl0) * 0.42);
   return col;
@@ -226,18 +234,10 @@ vec3 ringColor(float r) {
 }
 
 vec3 saturnAlbedo(vec3 l) {
-  float t = uTime * 0.012;
-  float warp = fbm(l * 3.2 + vec3(0.0, 0.0, t)) - 0.5;
-  float y = l.y + warp * 0.07;
-  vec3 c = vec3(0.7, 0.6, 0.45);
-  c = mix(c, vec3(0.55, 0.47, 0.36), smoothstep(-0.62, -0.5, y) * (1.0 - smoothstep(-0.44, -0.3, y)));
-  c = mix(c, vec3(0.92, 0.84, 0.67), smoothstep(-0.3, -0.18, y));
-  c = mix(c, vec3(0.95, 0.87, 0.7), smoothstep(-0.06, 0.08, y) * (1.0 - smoothstep(0.2, 0.3, y)) * 0.7);
-  c = mix(c, vec3(0.58, 0.49, 0.37), smoothstep(0.33, 0.4, y) * (1.0 - smoothstep(0.52, 0.6, y)));
-  c = mix(c, vec3(0.88, 0.8, 0.65), smoothstep(0.62, 0.7, y));
-  c = mix(c, vec3(0.56, 0.57, 0.52), smoothstep(0.86, 0.97, y));
-  float streak = fbm(vec3(l.x * 5.0 + t * 2.0, y * 90.0, l.z * 5.0));
-  return c * (0.92 + 0.16 * streak);
+  vec2 uv = sphereUv(l);
+  vec3 bands = pow(texture(tSaturn, uv).rgb, vec3(2.2));
+  float turbulence = fbm(vec3(l.x * 9.0, l.y * 115.0, l.z * 9.0));
+  return bands * (0.89 + 0.21 * turbulence);
 }
 
 vec3 shadeSaturn(vec3 rd, vec3 n) {
@@ -274,12 +274,12 @@ vec4 rings(vec3 ro, vec3 rd, float tLimit) {
   // the planet's shadow: does the sun ray from this ring point clear the sphere?
   vec3 sl = transpose(uFrame) * uSun;
   float b = length(lq - sl * dot(lq, sl));
-  float shadow = smoothstep(0.965, 1.06, b);
+  float shadow = dot(lq, sl) > 0.0 ? 1.0 : smoothstep(0.98, 1.025, b);
   float height = abs(sl.y);
   // the unlit face of the rings is darker and more translucent
   float sameSide = step(0.0, dot(ro - uPos, rn) * dot(uSun, rn));
   vec3 lit = ringColor(rr) * (0.3 + 0.7 * sqrt(height)) * mix(0.3 + 0.6 * ringTranslucency(lq), 1.0, sameSide);
-  lit *= mix(0.07, 1.0, shadow);
+  lit *= mix(0.09, 1.0, shadow) * (0.58 + 0.48 * dens);
   float a = clamp(dens * 1.25, 0.0, 1.0);
   return vec4(lit * a, a);
 }
@@ -300,7 +300,7 @@ vec3 atmosphere(vec3 ro, vec3 rd) {
   float day = smoothstep(-0.4, 0.5, dot(normalize(ro + rd * b - uPos), uSun));
   float x = max(h - 1.0, 0.0);
   if (uType == 0) {
-    float dens = exp(-x * 34.0) * 0.75 + exp(-x * 11.0) * 0.045;
+    float dens = exp(-x * 78.0) * 0.68 + exp(-x * 19.0) * 0.065;
     vec3 col = mix(vec3(1.0, 0.45, 0.18), vec3(0.35, 0.62, 1.0), smoothstep(-0.05, 0.5, day));
     return col * dens * (0.08 + 1.7 * day);
   }
@@ -405,7 +405,6 @@ uniform vec2 uSunScreen;   // Sun position in framebuffer pixels
 uniform float uBloom;
 uniform float uExposure;
 uniform float uGrain;
-uniform float uCA;
 in vec2 vUv;
 out vec4 fragColor;
 
@@ -435,9 +434,7 @@ void main() {
     }
     c /= 9.0;
   } else {
-    // a touch of chromatic aberration, growing towards the corners
-    vec2 ca = d * dot(d, d) * uCA * 2.0 * px;
-    c = vec3(texture(tScene, uv + ca).r, texture(tScene, uv).g, texture(tScene, uv - ca).b);
+    c = texture(tScene, uv).rgb;
   }
 
   vec3 bloom = texture(tB0, uv).rgb * 0.5 + texture(tB1, uv).rgb * 0.8 + texture(tB2, uv).rgb * 1.1;
@@ -452,7 +449,7 @@ void main() {
     for (int i = 0; i < 4; i++) {
       float fi = float(i);
       float r = length(f - (s + axis * (0.4 + 0.34 * fi))) / (0.045 + 0.03 * mod(fi, 3.0));
-      float ring = smoothstep(1.0, 0.9, r) * smoothstep(0.62, 0.95, r);
+      float ring = (1.0 - smoothstep(0.9, 1.0, r)) * smoothstep(0.62, 0.95, r);
       vec3 tint = vec3(0.35, 0.85, 0.95);
       if (fi > 0.5 && fi < 1.5) tint = vec3(1.0, 0.72, 0.35);
       if (fi > 1.5 && fi < 2.5) tint = vec3(0.55, 0.75, 1.0);

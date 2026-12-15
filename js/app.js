@@ -354,7 +354,12 @@ function renderFrame(dt, labElements, labMoving) {
     Math.abs(parallax.sy - parallax.y * 0.035) >= 1e-4;
   state.dirty = false;
   state.framesDrawn = (state.framesDrawn || 0) + 1;
-  const scale = fixedQuality ? (window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 1.75) * state.quality;
+  // Spend spare pixels on antialiasing. Keep paused views sharp even on slower GPUs.
+  const dpr = window.devicePixelRatio || 1;
+  const budget = state.paused ? 6500000 : 4200000;
+  const preferred = Math.max(dpr, state.paused ? 1.5 : 1.2);
+  const scale = fixedQuality ? dpr : Math.min(preferred, 2.5, Math.sqrt(budget / (vw * vh))) *
+    (state.paused ? 1 : state.quality);
   const size = `${vw}x${vh}@${scale.toFixed(2)}`;
   if (size !== state.lastSize) {
     state.lastSize = size;
@@ -368,7 +373,7 @@ function renderFrame(dt, labElements, labMoving) {
     universe: 1,
     time: state.time,
     smear,
-    grain: reducedMotion.matches ? 0.005 : 0.011,
+    grain: reducedMotion.matches ? 0 : 0.0015,
     sunScreen: [sunScreen.x, sunScreen.y],
     sunVisibility: sunScreen.vis,
     geometry: orbit && { view, proj, ribbonCount: orbit.ribbonCount, satS: satM / TAU, orbit: labWeight, line: lab.orbit },
@@ -394,8 +399,8 @@ function adaptQuality(frameMs) {
   state.frameAvg += (frameMs - state.frameAvg) * 0.05;
   if (state.frames % 60) return;
   let next = state.quality;
-  if (state.frameAvg > 26 && next > 0.5) next = Math.max(0.5, next - 0.12);
-  else if (state.frameAvg < 14 && next < 1) next = Math.min(1, next + 0.08);
+  if (state.frameAvg > 26 && next > 0.84) next = Math.max(0.84, next - 0.08);
+  else if (state.frameAvg < 19 && next < 1) next = Math.min(1, next + 0.08);
   if (next !== state.quality) {
     state.quality = next;
     state.dirty = true;
@@ -620,6 +625,7 @@ async function start() {
   }
   document.documentElement.classList.add('scene-ready');
   $('#telemetry').textContent = 'WebGL 2';
+  scene.loadDetail('textures/', () => { state.dirty = true; });
   window.orbital = { scene, state, lab }; // debug handle, also handy in the console
   requestAnimationFrame(tick);
 }

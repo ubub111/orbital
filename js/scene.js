@@ -9,7 +9,7 @@ import {
   SCREEN_VERT, SCENE_FRAG, BRIGHT_FRAG, BLUR_FRAG, COMPOSITE_FRAG, GEO_VERT, GEO_FRAG,
 } from './shaders.js';
 
-const TEXTURES = ['earth-day', 'earth-night', 'earth-data', 'mars', 'moon'];
+const TEXTURES = ['earth-day', 'earth-night', 'earth-data', 'mars', 'moon', 'saturn'];
 const NEAR = 0.05;
 const FAR = 300;
 
@@ -59,7 +59,7 @@ export class Scene {
     });
   }
 
-  // Loads the maps one by one and reports progress as loaded / total.
+  // Draw with small maps first, then replace them without blocking interaction.
   async load(base, onProgress) {
     const gl = this.gl;
     let done = 0;
@@ -69,6 +69,22 @@ export class Scene {
       done += 1;
       onProgress(done, TEXTURES.length);
     }));
+  }
+
+  async loadDetail(base, refresh) {
+    const gl = this.gl;
+    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096 || navigator.connection?.saveData) return;
+    for (const name of ['earth-day', 'earth-night', 'earth-data', 'mars']) {
+      if (this.lost) return;
+      try {
+        const texture = await loadTexture(gl, `${base}${name}-hd.webp`, this.anisotropy);
+        gl.deleteTexture(this.textures[name]);
+        this.textures[name] = texture;
+        refresh();
+      } catch (error) {
+        console.warn('Using standard map', name, error);
+      }
+    }
   }
 
   // Allocates targets for a framebuffer of the given size; `scale` converts CSS pixels to it.
@@ -120,7 +136,7 @@ export class Scene {
     const sp = this.scenePass;
     gl.useProgram(sp.program);
     gl.bindVertexArray(this.screenVao);
-    const units = { 'earth-day': ['tDay', 0], 'earth-night': ['tNight', 1], 'earth-data': ['tData', 2], mars: ['tMars', 3], moon: ['tMoon', 4] };
+    const units = { 'earth-day': ['tDay', 0], 'earth-night': ['tNight', 1], 'earth-data': ['tData', 2], mars: ['tMars', 3], moon: ['tMoon', 4], saturn: ['tSaturn', 5] };
     Object.entries(units).forEach(([name, [uniform, unit]]) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, this.textures[name]);
@@ -239,10 +255,9 @@ export class Scene {
     gl.uniform1f(cp.uniforms.uSmear, frame.smear * pixelScale);
     gl.uniform1f(cp.uniforms.uSunVis, frame.sunVisibility);
     gl.uniform2f(cp.uniforms.uSunScreen, frame.sunScreen[0] * pixelScale, height - frame.sunScreen[1] * pixelScale);
-    gl.uniform1f(cp.uniforms.uBloom, this.hdr ? 0.42 : 0.3);
+    gl.uniform1f(cp.uniforms.uBloom, this.hdr ? 0.27 : 0.2);
     gl.uniform1f(cp.uniforms.uExposure, 1.0);
     gl.uniform1f(cp.uniforms.uGrain, frame.grain);
-    gl.uniform1f(cp.uniforms.uCA, 1.1 * pixelScale);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

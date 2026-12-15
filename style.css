@@ -281,7 +281,8 @@ h2 { font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: 0.94; letter-spacing:
   padding: 28px var(--gutter); border-top: 1px solid var(--line);
   font: 400 14px/1.5 var(--mono); letter-spacing: 0.04em; color: var(--muted); background: var(--bg);
 }
-.footer a { color: var(--fg); min-height: 44px; display: inline-flex; align-items: center; }
+.footer > a { color: var(--fg); min-height: 44px; display: inline-flex; align-items: center; }
+.footer-note a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 .footer-note { flex: 1 1 320px; max-width: 72ch; }
 .noscript { position: relative; z-index: 2; margin: 0; padding: 16px var(--gutter); background: var(--fg); color: var(--bg); font-size: 14px; }
 

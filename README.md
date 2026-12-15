@@ -43,15 +43,18 @@ js/scene.js       рендерер: четыре прохода
 js/shaders.js     GLSL: сцена, bloom, финальная сборка, орбита
 js/lab.js         орбитальная механика и форматирование чисел
 js/gl.js          обвязка WebGL 2
-textures/         карты NASA в WebP
+textures/         карты в WebP и статичные виды в JPEG
 fonts/            Geologica и JetBrains Mono (woff2)
 ```
 
 ## Данные и лицензии
 
-- Карты поверхности — NASA (public domain): Blue Marble Next Generation (R. Stöckli, NASA Earth
-  Observatory), Earth's City Lights (DMSP 1994–1995), Mars Viking MDIM 2.1, LRO.
-  Маска суши, рельеф и облака — из примеров [three.js](https://github.com/mrdoob/three.js) (MIT).
+- Карты NASA — [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/)
+  (июль 2004), [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) и LRO.
+  Маска суши и рельеф — из примеров [three.js](https://github.com/mrdoob/three.js) (MIT).
+- Марс, Сатурн и облака Земли — [Solar System Scope](https://www.solarsystemscope.com/textures/)
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Карты уменьшены, перекодированы в WebP,
+  облака записаны в красный канал earth-data. Статичные виды получены из рендера с этими картами.
 - Параметры планет — NASA Planetary Fact Sheet; спутники Сатурна — 274 на 2025 год.
 - Шрифты — Geologica и JetBrains Mono (SIL Open Font License).
 
@@ -59,6 +62,6 @@ fonts/            Geologica и JetBrains Mono (woff2)
 
 Это портфолио-проект, а не космическое агентство. Освещение и атмосфера — художественная модель,
 не физически точная. В лаборатории время ускорено в 1000 раз, а радиус орбиты растянут по
-логарифмической шкаре — иначе низкая орбита слипнется с планетой.
+логарифмической шкале — иначе низкая орбита слипнется с планетой.
 
 © 2026 ORBITAL
